@@ -1,0 +1,14 @@
+# videos and output directories
+videos/
+output/
+*.mp4
+*.avi
+
+# python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# editor
+.vscode/
