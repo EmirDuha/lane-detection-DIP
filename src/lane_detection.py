@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-import config as config
+import config
 
 
 # Convert a BGR image to grayscale.
@@ -19,14 +19,15 @@ def detect_edges(image):
     return cv2.Canny(image, config.CANNY_LOW, config.CANNY_HIGH)
 
 
-# Return the corners of the trapezoid in front of the car.
+# Return the ROI polygon corners in pixels.
 def get_roi_vertices(height, width):
-    return np.array([[
-        (0, height),
-        (int(config.ROI_TOP_LEFT_X * width), int(config.ROI_TOP * height)),
-        (int(config.ROI_TOP_RIGHT_X * width), int(config.ROI_TOP * height)),
-        (width, height),
-    ]], dtype=np.int32)
+    points = [(int(x * width), int(y * height)) for x, y in config.ROI_POINTS]
+    return np.array([points], dtype=np.int32)
+
+
+# Return the y ratio of the highest ROI point (where lane lines end).
+def get_roi_top():
+    return min(y for _, y in config.ROI_POINTS)
 
 
 # Keep only the pixels inside the ROI trapezoid.
@@ -79,7 +80,7 @@ def average_lane(segments, height):
     slope, intercept = np.average(segments[:, :2], axis=0, weights=segments[:, 2])
 
     y_bottom = height
-    y_top = int(config.ROI_TOP * height)
+    y_top = int(get_roi_top() * height)
     x_bottom = int((y_bottom - intercept) / slope)
     x_top = int((y_top - intercept) / slope)
     return (x_bottom, y_bottom, x_top, y_top)

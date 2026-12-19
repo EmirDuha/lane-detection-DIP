@@ -2,7 +2,7 @@ import numpy as np
 
 # Input / output
 IMAGE_PATH = ["images/road1.png", "images/road2.png", "images/road3.png"]
-VIDEO_PATH = "videos/test_video.mp4"
+VIDEO_PATH = ["videos/test1_video.mp4", "videos/test2_video.mp4", "videos/test3_video.mp4"]
 OUTPUT_DIR = "output"
 
 # Preprocessing
@@ -10,10 +10,9 @@ BLUR_KERNEL = (5, 5)
 CANNY_LOW = 50
 CANNY_HIGH = 150
 
-# Region of interest (ratios of image size)
-ROI_TOP = 0.57
-ROI_TOP_LEFT_X = 0.42
-ROI_TOP_RIGHT_X = 0.58
+# ROI calibration
+DEFAULT_ROI_POINTS = [(0.0, 1.0), (0.42, 0.57), (0.58, 0.57), (1.0, 1.0)]
+ROI_POINTS = DEFAULT_ROI_POINTS
 
 # Hough transform
 HOUGH_RHO = 2

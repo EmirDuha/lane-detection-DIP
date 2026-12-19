@@ -1,9 +1,10 @@
 import cv2
 
-import config as config
+import config
 from lane_detection import find_lanes
 from drawing import draw_lanes, draw_lane_lines, draw_roi, draw_segments, show_steps
 from smoothing import LaneSmoother
+from roi_calibration import calibrate, load_roi
 
 
 # Process one image, save the result and show all intermediate steps.
@@ -12,6 +13,8 @@ def process_image(path):
     if frame is None:
         print(f"Could not read image: {path}")
         return
+
+    config.ROI_POINTS = load_roi(path)
 
     left_lane, right_lane, s = find_lanes(frame, return_steps=True)
     result = draw_lanes(frame, left_lane, right_lane)
@@ -39,6 +42,8 @@ def process_video(path, output_path):
         print(f"Could not open video: {path}")
         return
 
+    config.ROI_POINTS = load_roi(path)
+
     fps = cap.get(cv2.CAP_PROP_FPS)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -48,6 +53,8 @@ def process_video(path, output_path):
     left_smoother = LaneSmoother()
     right_smoother = LaneSmoother()
 
+    cv2.namedWindow("Lane Detection", cv2.WINDOW_NORMAL)
+    cv2.resizeWindow("Lane Detection", 1280, 720)
     while True:
         ok, frame = cap.read()
         if not ok:
@@ -87,12 +94,40 @@ def image_menu():
 
         process_image(config.IMAGE_PATH[int(choice) - 1])
 
+def video_menu():
+    while True:
+        print("\nVideos:")
+        for i, path in enumerate(config.VIDEO_PATH, start=1):
+            print(f"  {i}. {path}")
 
-# Main menu: choose between image and video mode.
+        choice = input("Enter video number (b to go back): ").strip()
+        if choice.lower() == "b":
+            break
+        if not choice.isdigit() or not 1 <= int(choice) <= len(config.VIDEO_PATH):
+            print("Invalid number, try again.")
+            continue
+
+        process_video(config.VIDEO_PATH[int(choice) - 1], f"{config.OUTPUT_DIR}/result.mp4")
+
+
+# Ask which image or video to calibrate, then open the calibration window.
+def calibration_menu():
+    sources = config.IMAGE_PATH + config.VIDEO_PATH
+    print("\nSources:")
+    for i, path in enumerate(sources, start=1):
+        print(f"  {i}. {path}")
+
+    choice = input("Enter number to calibrate (b to go back): ").strip()
+    if choice.isdigit() and 1 <= int(choice) <= len(sources):
+        calibrate(sources[int(choice) - 1])
+
+
+# Main menu: choose between image, video and calibration mode.
 def run():
     while True:
         print("\n1. Image")
         print("2. Video")
+        print("3. ROI calibration")
         choice = input("Select mode (q to quit): ").strip()
 
         if choice.lower() == "q":
@@ -100,7 +135,9 @@ def run():
         elif choice == "1":
             image_menu()
         elif choice == "2":
-            process_video(config.VIDEO_PATH, f"{config.OUTPUT_DIR}/result.mp4")
+            video_menu()
+        elif choice == "3":
+            calibration_menu()
         else:
             print("Invalid choice, try again.")
 
