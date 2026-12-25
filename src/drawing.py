@@ -6,7 +6,7 @@ import config as config
 from lane_detection import get_roi_vertices
 
 
-# Draw the lane lines on the image (in place) and return it.
+# Draw lines
 def draw_lane_lines(image, left_lane, right_lane):
     for lane in (left_lane, right_lane):
         if lane is not None:
@@ -15,7 +15,7 @@ def draw_lane_lines(image, left_lane, right_lane):
     return image
 
 
-# Draw the filled lane area and the lane lines on the image.
+# Fill area
 def draw_lanes(frame, left_lane, right_lane):
     overlay = np.zeros_like(frame)
 
@@ -29,7 +29,7 @@ def draw_lanes(frame, left_lane, right_lane):
     return draw_lane_lines(result, left_lane, right_lane)
 
 
-# Draw the ROI trapezoid outline on a copy of the image.
+# Draw ROI
 def draw_roi(frame):
     height, width = frame.shape[:2]
     preview = frame.copy()
@@ -37,7 +37,7 @@ def draw_roi(frame):
     return preview
 
 
-# Draw the raw Hough segments on a copy of the image.
+# Draw Hough
 def draw_segments(frame, lines):
     preview = frame.copy()
     if lines is not None:
@@ -46,7 +46,7 @@ def draw_segments(frame, lines):
     return preview
 
 
-# Show all intermediate steps in a 3x3 grid and optionally save it.
+# Show steps
 def show_steps(steps, save_path=None):
     plt.figure(figsize=(14, 9))
     for i, (title, img) in enumerate(steps, start=1):

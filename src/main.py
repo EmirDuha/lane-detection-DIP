@@ -7,7 +7,7 @@ from smoothing import LaneSmoother
 from roi_calibration import calibrate, load_roi
 
 
-# Process one image, save the result and show all intermediate steps.
+# Process image
 def process_image(path):
     frame = cv2.imread(path)
     if frame is None:
@@ -35,7 +35,7 @@ def process_image(path):
     show_steps(steps, save_path=f"{config.OUTPUT_DIR}/steps.png")
 
 
-# Process a video frame by frame, show it live and save the result.
+# Process video
 def process_video(path, output_path):
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
@@ -78,7 +78,7 @@ def process_video(path, output_path):
     print(f"Saved: {output_path}")
 
 
-# Ask which image to process until the user goes back.
+# Image menu
 def image_menu():
     while True:
         print("\nImages:")
@@ -94,6 +94,7 @@ def image_menu():
 
         process_image(config.IMAGE_PATH[int(choice) - 1])
 
+# Video menu
 def video_menu():
     while True:
         print("\nVideos:")
@@ -110,7 +111,7 @@ def video_menu():
         process_video(config.VIDEO_PATH[int(choice) - 1], f"{config.OUTPUT_DIR}/result.mp4")
 
 
-# Ask which image or video to calibrate, then open the calibration window.
+# Calib menu
 def calibration_menu():
     sources = config.IMAGE_PATH + config.VIDEO_PATH
     print("\nSources:")
@@ -122,7 +123,7 @@ def calibration_menu():
         calibrate(sources[int(choice) - 1])
 
 
-# Main menu: choose between image, video and calibration mode.
+# Main menu
 def run():
     while True:
         print("\n1. Image")

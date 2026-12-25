@@ -10,12 +10,12 @@ WINDOW = "ROI Calibration"
 MAX_DISPLAY_WIDTH = 1280
 
 
-# Return the ROI file path that belongs to an image or video.
+# Return ROI file path
 def roi_file(source_path):
     return os.path.splitext(source_path)[0] + "_roi.json"
 
 
-# Load the saved ROI for a source, or the default ROI if there is none.
+# Load ROI points
 def load_roi(source_path):
     path = roi_file(source_path)
     if os.path.exists(path):
@@ -24,13 +24,13 @@ def load_roi(source_path):
     return config.DEFAULT_ROI_POINTS
 
 
-# Save ROI points (as ratios) next to the source file.
+# Save ROI points
 def save_roi(source_path, points):
     with open(roi_file(source_path), "w") as f:
         json.dump(points, f)
 
 
-# Read the first frame of a video, or the image itself.
+# Read first frame 
 def read_first_frame(source_path):
     frame = cv2.imread(source_path)
     if frame is not None:
@@ -41,7 +41,7 @@ def read_first_frame(source_path):
     return frame if ok else None
 
 
-# Let the user click the ROI corners on a frame. Returns ratios, or None if cancelled.
+# Selct ROI points
 def select_roi(frame):
     height, width = frame.shape[:2]
     scale = min(1.0, MAX_DISPLAY_WIDTH / width)
@@ -83,7 +83,7 @@ def select_roi(frame):
     return [(round(x / w, 3), round(y / h, 3)) for x, y in points]
 
 
-# Open the calibration window for a source and save the result.
+# Calibration window
 def calibrate(source_path):
     frame = read_first_frame(source_path)
     if frame is None:

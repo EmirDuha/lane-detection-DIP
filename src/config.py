@@ -2,7 +2,7 @@ import numpy as np
 
 # Input / output
 IMAGE_PATH = ["images/road1.png", "images/road2.png", "images/road3.png"]
-VIDEO_PATH = ["videos/test1_video.mp4", "videos/test2_video.mp4", "videos/test3_video.mp4"]
+VIDEO_PATH = ["videos/test1_video.mp4", "videos/test2_video.mp4"]
 OUTPUT_DIR = "output"
 
 # Preprocessing

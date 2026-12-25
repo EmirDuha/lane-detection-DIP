@@ -4,33 +4,33 @@ import numpy as np
 import config
 
 
-# Convert a BGR image to grayscale.
+# Grayscale
 def to_grayscale(frame):
     return cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
 
-# Smooth the image with a Gaussian blur to reduce noise.
+# Gaussian blur
 def blur(image):
     return cv2.GaussianBlur(image, config.BLUR_KERNEL, 0)
 
 
-# Find edges with the Canny edge detector.
+# Canny edge detection
 def detect_edges(image):
     return cv2.Canny(image, config.CANNY_LOW, config.CANNY_HIGH)
 
 
-# Return the ROI polygon corners in pixels.
+# ROI vertices
 def get_roi_vertices(height, width):
     points = [(int(x * width), int(y * height)) for x, y in config.ROI_POINTS]
     return np.array([points], dtype=np.int32)
 
 
-# Return the y ratio of the highest ROI point (where lane lines end).
+# y ratio of top ROI edge
 def get_roi_top():
     return min(y for _, y in config.ROI_POINTS)
 
 
-# Keep only the pixels inside the ROI trapezoid.
+# ROI mask
 def region_of_interest(image):
     height, width = image.shape[:2]
     mask = np.zeros_like(image)
@@ -38,7 +38,7 @@ def region_of_interest(image):
     return cv2.bitwise_and(image, mask)
 
 
-# Find line segments with the probabilistic Hough transform.
+# Hough transform
 def detect_lines(image):
     return cv2.HoughLinesP(
         image,
@@ -50,7 +50,7 @@ def detect_lines(image):
     )
 
 
-# Split segments into left and right lanes by slope and position.
+# Split Hough segments 
 def split_lines(lines, width):
     left, right = [], []
     if lines is None:
@@ -72,7 +72,7 @@ def split_lines(lines, width):
     return left, right
 
 
-# Merge segments into one lane line from the bottom to the ROI top.
+# Merge segments
 def average_lane(segments, height):
     if not segments:
         return None
@@ -87,7 +87,6 @@ def average_lane(segments, height):
 
 
 # Find the left and right lane lines in one frame.
-# With return_steps=True, also return the intermediate images.
 def find_lanes(frame, return_steps=False):
     height, width = frame.shape[:2]
 
