@@ -26,8 +26,38 @@ def draw_lanes(frame, left_lane, right_lane):
         cv2.fillPoly(overlay, lane_area, config.FILL_COLOR)
 
     result = cv2.addWeighted(frame, 1.0, overlay, config.FILL_OPACITY, 0)
-    return draw_lane_lines(result, left_lane, right_lane)
+    result = draw_lane_lines(result, left_lane, right_lane)
 
+    warning = get_lane_warning(left_lane, right_lane)
+    if warning is not None:
+        draw_warning(result, warning)
+    return result
+
+
+# Return a warning message if one or both lanes are missing, otherwise None.
+def get_lane_warning(left_lane, right_lane):
+    if left_lane is None and right_lane is None:
+        return "No lanes detected"
+    if left_lane is None:
+        return "Left lane not detected"
+    if right_lane is None:
+        return "Right lane not detected"
+    return None
+
+
+# Write a warning text on a dark box in the top-left corner of the image.
+def draw_warning(image, text):
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    scale = image.shape[1] / 1280
+    thickness = max(2, int(2 * scale))
+    (text_w, text_h), baseline = cv2.getTextSize(text, font, scale, thickness)
+
+    x, y = int(20 * scale), int(50 * scale)
+    pad = int(10 * scale)
+    cv2.rectangle(image, (x - pad, y - text_h - pad), (x + text_w + pad, y + baseline + pad),
+                  (0, 0, 0), -1)
+    cv2.putText(image, text, (x, y), font, scale, config.WARNING_COLOR, thickness, cv2.LINE_AA)
+    return image
 
 # Draw ROI
 def draw_roi(frame):
