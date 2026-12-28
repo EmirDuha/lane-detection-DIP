@@ -12,3 +12,6 @@ venv/
 
 # editor
 .vscode/
+
+# ROI calibration files (belong to local videos)
+*_roi.json
