@@ -1,3 +1,5 @@
+import os
+
 import cv2
 
 import config
@@ -125,6 +127,7 @@ def calibration_menu():
 
 # Main menu
 def run():
+    os.makedirs(config.OUTPUT_DIR, exist_ok=True)
     while True:
         print("\n1. Image")
         print("2. Video")

@@ -41,7 +41,7 @@ def read_first_frame(source_path):
     return frame if ok else None
 
 
-# Selct ROI points
+# Select ROI points
 def select_roi(frame):
     height, width = frame.shape[:2]
     scale = min(1.0, MAX_DISPLAY_WIDTH / width)

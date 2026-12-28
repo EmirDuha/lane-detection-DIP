@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 
-import config as config
+import config
 from lane_detection import get_roi_vertices
 
 
