@@ -78,7 +78,7 @@ def get_lane_warning(left_lane, right_lane):
 
 
 # Write a warning text on a dark box in the top-left corner of the image.
-def draw_warning(image, text):
+def draw_warning(image, text, color=config.WARNING_COLOR):
     font = cv2.FONT_HERSHEY_SIMPLEX
     scale = image.shape[1] / 1280
     thickness = max(2, int(2 * scale))
@@ -88,8 +88,17 @@ def draw_warning(image, text):
     pad = int(10 * scale)
     cv2.rectangle(image, (x - pad, y - text_h - pad), (x + text_w + pad, y + baseline + pad),
                   (0, 0, 0), -1)
-    cv2.putText(image, text, (x, y), font, scale, config.WARNING_COLOR, thickness, cv2.LINE_AA)
+    cv2.putText(image, text, (x, y), font, scale, color, thickness, cv2.LINE_AA)
     return image
+
+
+# Write the car's position in the lane, or a warning if it is too close to a line
+def draw_position(image, offset):
+    side = "left" if offset < 0 else "right"
+    if abs(offset) > config.MAX_OFFSET:
+        return draw_warning(image, f"Lane departure: {side}")
+    return draw_warning(image, f"Offset: {abs(offset):.0%} {side}", config.INFO_COLOR)
+
 
 # Draw ROI
 def draw_roi(frame):

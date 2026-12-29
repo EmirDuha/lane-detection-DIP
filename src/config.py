@@ -12,7 +12,9 @@ VIDEO_PATH = ["videos/test1_video.mp4",
               ]
 
 # Videos for curve mode (each camera needs its own warp calibration)
-CURVE_VIDEO_PATH = ["videos/test4_video.mp4",
+CURVE_VIDEO_PATH = ["videos/test1_video.mp4",
+                    "videos/test2_video.mp4",
+                    "videos/test4_video.mp4",
                     "videos/test5_video.mp4",
                     "videos/test6_video.mp4"
                     ]
@@ -32,7 +34,7 @@ DEFAULT_ROI_POINTS = [(0.0, 1.0), (0.42, 0.57), (0.58, 0.57), (1.0, 1.0)]
 ROI_POINTS = DEFAULT_ROI_POINTS
 
 # Color mask (white and yellow paint)
-WHITE_MIN_LIGHTNESS = 200
+WHITE_MIN_LIGHTNESS = 170
 WHITE_MIN_CONTRAST = 20    # how much brighter than the road beside it
 YELLOW_MIN_B = 140         # LAB b channel, 128 is neutral gray
 YELLOW_MIN_CONTRAST = 9    # how much yellower than the road beside it
@@ -44,6 +46,7 @@ WARP_POINTS = DEFAULT_WARP_POINTS
 WARP_MARGIN = 0.25
 
 # Curve detection (sliding windows, sizes are ratios of the image)
+MAX_CURVE_WIDTH = 1280     # wider videos are shrunk to this many pixels for speed
 CURVE_WINDOWS = 9
 WINDOW_MARGIN = 0.08       # half window width
 MIN_WINDOW_FILL = 0.003    # lane pixels needed to move the next window
@@ -70,12 +73,16 @@ MAX_LANE_WIDTH = 1.0
 MAX_CROSSING = 0.3  # allowed crossing below the lane top, ratio of lane height (ROI top may be above the horizon)
 MAX_LANE_JUMP = 0.10
 
+# Lane departure: allowed distance from the lane center, ratio of lane width (0.5 is on the line)
+MAX_OFFSET = 0.25
+
 # Drawing
 LANE_COLOR = (0, 0, 255)
 LANE_THICKNESS = 8
 FILL_COLOR = (0, 255, 0)
 FILL_OPACITY = 0.3
 WARNING_COLOR = (0, 215, 255)
+INFO_COLOR = (255, 255, 255)
 
 # Video smoothing
 SMOOTH_FRAMES = 10

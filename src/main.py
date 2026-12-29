@@ -5,7 +5,9 @@ import cv2
 import config
 from lane_detection import find_lanes
 from curve_detection import find_curves, is_valid_curve_pair
-from drawing import draw_lanes, draw_curves, draw_lane_lines, draw_roi, draw_segments, show_steps
+from lane_departure import get_straight_offset, get_curve_offset
+from drawing import (draw_lanes, draw_curves, draw_lane_lines, draw_position, draw_roi,
+                     draw_segments, show_steps)
 from smoothing import LaneSmoother, CurveSmoother
 from roi_calibration import calibrate, load_roi
 from warp_calibration import calibrate_warp, load_warp
@@ -51,15 +53,18 @@ def process_video(path, output_path, curved=False):
     fps = cap.get(cv2.CAP_PROP_FPS)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    if curved and width > config.MAX_CURVE_WIDTH:
+        height = round(height * config.MAX_CURVE_WIDTH / width)
+        width = config.MAX_CURVE_WIDTH
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     writer = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
 
     if curved:
         config.WARP_POINTS = load_warp(path)
-        find, draw = find_curves, draw_curves
+        find, draw, get_offset = find_curves, draw_curves, get_curve_offset
         left_smoother, right_smoother = CurveSmoother(height), CurveSmoother(height)
     else:
-        find, draw = find_lanes, draw_lanes
+        find, draw, get_offset = find_lanes, draw_lanes, get_straight_offset
         left_smoother, right_smoother = LaneSmoother(), LaneSmoother()
 
     cv2.namedWindow("Lane Detection", cv2.WINDOW_NORMAL)
@@ -68,6 +73,9 @@ def process_video(path, output_path, curved=False):
         ok, frame = cap.read()
         if not ok:
             break
+
+        if frame.shape[1] != width:
+            frame = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
 
         left_lane, right_lane = find(frame)
         left_lane = left_smoother.update(left_lane, width)
@@ -81,6 +89,10 @@ def process_video(path, output_path, curved=False):
                 right_smoother.reset()
 
         result = draw(frame, left_lane, right_lane)
+        if left_lane is not None and right_lane is not None:
+            offset = get_offset(left_lane, right_lane, width, height)
+            if offset is not None:
+                draw_position(result, offset)
         writer.write(result)
 
         cv2.imshow("Lane Detection", result)
