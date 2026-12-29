@@ -4,9 +4,11 @@ import cv2
 
 import config
 from lane_detection import find_lanes
-from drawing import draw_lanes, draw_lane_lines, draw_roi, draw_segments, show_steps
-from smoothing import LaneSmoother
+from curve_detection import find_curves, is_valid_curve_pair
+from drawing import draw_lanes, draw_curves, draw_lane_lines, draw_roi, draw_segments, show_steps
+from smoothing import LaneSmoother, CurveSmoother
 from roi_calibration import calibrate, load_roi
+from warp_calibration import calibrate_warp, load_warp
 
 
 # Process image
@@ -37,8 +39,8 @@ def process_image(path):
     show_steps(steps, save_path=f"{config.OUTPUT_DIR}/steps.png")
 
 
-# Process video
-def process_video(path, output_path):
+# Process video with straight lanes, or with curves if curved is True
+def process_video(path, output_path, curved=False):
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         print(f"Could not open video: {path}")
@@ -52,8 +54,13 @@ def process_video(path, output_path):
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     writer = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
 
-    left_smoother = LaneSmoother()
-    right_smoother = LaneSmoother()
+    if curved:
+        config.WARP_POINTS = load_warp(path)
+        find, draw = find_curves, draw_curves
+        left_smoother, right_smoother = CurveSmoother(height), CurveSmoother(height)
+    else:
+        find, draw = find_lanes, draw_lanes
+        left_smoother, right_smoother = LaneSmoother(), LaneSmoother()
 
     cv2.namedWindow("Lane Detection", cv2.WINDOW_NORMAL)
     cv2.resizeWindow("Lane Detection", 1280, 720)
@@ -62,10 +69,18 @@ def process_video(path, output_path):
         if not ok:
             break
 
-        left_lane, right_lane = find_lanes(frame)
-        left_lane = left_smoother.update(left_lane)
-        right_lane = right_smoother.update(right_lane)
-        result = draw_lanes(frame, left_lane, right_lane)
+        left_lane, right_lane = find(frame)
+        left_lane = left_smoother.update(left_lane, width)
+        right_lane = right_smoother.update(right_lane, width)
+
+        # Smoothed curves can still mismatch: hide them and start again
+        if curved and left_lane is not None and right_lane is not None:
+            if not is_valid_curve_pair(left_lane, right_lane, width, height):
+                left_lane = right_lane = None
+                left_smoother.reset()
+                right_smoother.reset()
+
+        result = draw(frame, left_lane, right_lane)
         writer.write(result)
 
         cv2.imshow("Lane Detection", result)
@@ -97,32 +112,31 @@ def image_menu():
         process_image(config.IMAGE_PATH[int(choice) - 1])
 
 # Video menu
-def video_menu():
+def video_menu(paths, output_path, curved=False):
     while True:
         print("\nVideos:")
-        for i, path in enumerate(config.VIDEO_PATH, start=1):
+        for i, path in enumerate(paths, start=1):
             print(f"  {i}. {path}")
 
         choice = input("Enter video number (b to go back): ").strip()
         if choice.lower() == "b":
             break
-        if not choice.isdigit() or not 1 <= int(choice) <= len(config.VIDEO_PATH):
+        if not choice.isdigit() or not 1 <= int(choice) <= len(paths):
             print("Invalid number, try again.")
             continue
 
-        process_video(config.VIDEO_PATH[int(choice) - 1], f"{config.OUTPUT_DIR}/result.mp4")
+        process_video(paths[int(choice) - 1], output_path, curved)
 
 
 # Calib menu
-def calibration_menu():
-    sources = config.IMAGE_PATH + config.VIDEO_PATH
+def calibration_menu(sources, calibrate_source):
     print("\nSources:")
     for i, path in enumerate(sources, start=1):
         print(f"  {i}. {path}")
 
     choice = input("Enter number to calibrate (b to go back): ").strip()
     if choice.isdigit() and 1 <= int(choice) <= len(sources):
-        calibrate(sources[int(choice) - 1])
+        calibrate_source(sources[int(choice) - 1])
 
 
 # Main menu
@@ -132,6 +146,8 @@ def run():
         print("\n1. Image")
         print("2. Video")
         print("3. ROI calibration")
+        print("4. Curve video")
+        print("5. Warp calibration (curve videos)")
         choice = input("Select mode (q to quit): ").strip()
 
         if choice.lower() == "q":
@@ -139,9 +155,13 @@ def run():
         elif choice == "1":
             image_menu()
         elif choice == "2":
-            video_menu()
+            video_menu(config.VIDEO_PATH, f"{config.OUTPUT_DIR}/result.mp4")
         elif choice == "3":
-            calibration_menu()
+            calibration_menu(config.IMAGE_PATH + config.VIDEO_PATH, calibrate)
+        elif choice == "4":
+            video_menu(config.CURVE_VIDEO_PATH, f"{config.OUTPUT_DIR}/result_curve.mp4", curved=True)
+        elif choice == "5":
+            calibration_menu(config.CURVE_VIDEO_PATH, calibrate_warp)
         else:
             print("Invalid choice, try again.")
 

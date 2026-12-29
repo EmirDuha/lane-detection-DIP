@@ -41,6 +41,29 @@ def read_first_frame(source_path):
     return frame if ok else None
 
 
+# Add left clicks to points, undo the last one with right click
+def collect_clicks(window, points, limit=None):
+    def on_mouse(event, x, y, flags, param):
+        if event == cv2.EVENT_LBUTTONDOWN and (limit is None or len(points) < limit):
+            points.append((x, y))
+        elif event == cv2.EVENT_RBUTTONDOWN and points:
+            points.pop()
+
+    cv2.setMouseCallback(window, on_mouse)
+
+
+# Draw the clicked points and a help text on a copy of the image
+def draw_points(display, points, text):
+    preview = display.copy()
+    for p in points:
+        cv2.circle(preview, p, 6, (0, 0, 255), -1)
+    if len(points) > 1:
+        closed = len(points) > 2
+        cv2.polylines(preview, [np.array(points)], closed, (0, 255, 0), 2)
+    cv2.putText(preview, text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+    return preview
+
+
 # Select ROI points
 def select_roi(frame):
     height, width = frame.shape[:2]
@@ -48,25 +71,12 @@ def select_roi(frame):
     display = cv2.resize(frame, (int(width * scale), int(height * scale)))
     points = []
 
-    def on_mouse(event, x, y, flags, param):
-        if event == cv2.EVENT_LBUTTONDOWN:
-            points.append((x, y))
-        elif event == cv2.EVENT_RBUTTONDOWN and points:
-            points.pop()
-
     cv2.namedWindow(WINDOW)
-    cv2.setMouseCallback(WINDOW, on_mouse)
+    collect_clicks(WINDOW, points)
 
     while True:
-        preview = display.copy()
-        for p in points:
-            cv2.circle(preview, p, 6, (0, 0, 255), -1)
-        if len(points) > 1:
-            closed = len(points) > 2
-            cv2.polylines(preview, [np.array(points)], closed, (0, 255, 0), 2)
-        cv2.putText(preview, "Left click: add point | Right click: undo | Enter: save | Esc: cancel",
-                    (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
-        cv2.imshow(WINDOW, preview)
+        text = "Left click: add point | Right click: undo | Enter: save | Esc: cancel"
+        cv2.imshow(WINDOW, draw_points(display, points, text))
 
         key = cv2.waitKey(20) & 0xFF
         if key == 13 and len(points) >= 3:

@@ -4,14 +4,16 @@ import matplotlib.pyplot as plt
 
 import config
 from lane_detection import get_roi_vertices
+from perspective import get_warp_matrices
 
 
 # Draw lines
 def draw_lane_lines(image, left_lane, right_lane):
+    thickness = max(1, round(config.LANE_THICKNESS * image.shape[1] / config.REFERENCE_WIDTH))
     for lane in (left_lane, right_lane):
         if lane is not None:
             x1, y1, x2, y2 = lane
-            cv2.line(image, (x1, y1), (x2, y2), config.LANE_COLOR, config.LANE_THICKNESS)
+            cv2.line(image, (x1, y1), (x2, y2), config.LANE_COLOR, thickness)
     return image
 
 
@@ -29,6 +31,36 @@ def draw_lanes(frame, left_lane, right_lane):
     result = draw_lane_lines(result, left_lane, right_lane)
 
     warning = get_lane_warning(left_lane, right_lane)
+    if warning is not None:
+        draw_warning(result, warning)
+    return result
+
+
+# Points of a bird's-eye curve in the camera view
+def get_curve_points(curve, width, height):
+    y = np.linspace(0, height, 50)
+    points = np.stack([np.polyval(curve, y), y], axis=1).astype(np.float32)
+    _, to_camera = get_warp_matrices(width, height)
+    return cv2.perspectiveTransform(points[None], to_camera)[0].astype(np.int32)
+
+
+# Fill the area between two curves and draw them
+def draw_curves(frame, left_curve, right_curve):
+    height, width = frame.shape[:2]
+    left, right = [None if curve is None else get_curve_points(curve, width, height)
+                   for curve in (left_curve, right_curve)]
+
+    overlay = np.zeros_like(frame)
+    if left is not None and right is not None:
+        cv2.fillPoly(overlay, [np.vstack([left, right[::-1]])], config.FILL_COLOR)
+    result = cv2.addWeighted(frame, 1.0, overlay, config.FILL_OPACITY, 0)
+
+    thickness = max(1, round(config.LANE_THICKNESS * width / config.REFERENCE_WIDTH))
+    for points in (left, right):
+        if points is not None:
+            cv2.polylines(result, [points], False, config.LANE_COLOR, thickness)
+
+    warning = get_lane_warning(left, right)
     if warning is not None:
         draw_warning(result, warning)
     return result
